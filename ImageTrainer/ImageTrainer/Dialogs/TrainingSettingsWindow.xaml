@@ -1,0 +1,202 @@
+<Window
+    x:Class="ImageTrainer.Dialogs.TrainingSettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:model="clr-namespace:ImageTrainer.Models;assembly=ImageTrainer.Core"
+    Title="학습 설정"
+    Width="860"
+    Height="700"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <GroupBox Margin="0,0,0,10" Header="모델/하이퍼파라미터">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="140" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="모델" />
+                        <ComboBox
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Margin="6,4"
+                            SelectedValue="{Binding Settings.Model.ModelName}"
+                            SelectedValuePath="Content">
+                            <ComboBoxItem Content="ResNet18" />
+                            <ComboBoxItem Content="ResNet34" />
+                            <ComboBoxItem Content="MobileNetV3Small" />
+                            <ComboBoxItem Content="EfficientNetB0" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="0" Grid.Column="3" VerticalAlignment="Center" Text="Batch" />
+                        <TextBox Grid.Row="0" Grid.Column="4" Margin="6,4" Text="{Binding Settings.HyperParameters.BatchSize}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="학습 모드" />
+                        <ComboBox
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="6,4"
+                            SelectedValue="{Binding Settings.TrainingMode}"
+                            SelectedValuePath="Tag">
+                            <ComboBoxItem Content="통합" Tag="{x:Static model:TrainingExecutionMode.Unified}" />
+                            <ComboBoxItem Content="슬롯별" Tag="{x:Static model:TrainingExecutionMode.PerSlot}" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="1" Grid.Column="3" VerticalAlignment="Center" Text="LearningRate" />
+                        <TextBox Grid.Row="1" Grid.Column="4" Margin="6,4" Text="{Binding Settings.HyperParameters.LearningRate}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="Epochs" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Margin="6,4" Text="{Binding Settings.HyperParameters.Epochs}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="3" VerticalAlignment="Center" Text="Optimizer" />
+                        <ComboBox
+                            Grid.Row="2"
+                            Grid.Column="4"
+                            Margin="6,4"
+                            SelectedValue="{Binding Settings.HyperParameters.Optimizer}"
+                            SelectedValuePath="Content">
+                            <ComboBoxItem Content="Adam" />
+                            <ComboBoxItem Content="SGD" />
+                            <ComboBoxItem Content="AdamW" />
+                        </ComboBox>
+
+                        <CheckBox
+                            Grid.Row="3"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="5"
+                            Margin="6,4"
+                            Content="사전학습 가중치 사용"
+                            IsChecked="{Binding Settings.Model.UsePretrainedWeights}" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Margin="0,0,0,10" Header="데이터셋 분할">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="120" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Train" />
+                        <TextBox Grid.Column="1" Margin="6,4" Text="{Binding Settings.DatasetSplit.TrainRatio}" />
+                        <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="Val" />
+                        <TextBox Grid.Column="4" Margin="6,4" Text="{Binding Settings.DatasetSplit.ValidationRatio}" />
+                        <TextBlock Grid.Column="6" VerticalAlignment="Center" Text="Test" />
+                        <TextBox Grid.Column="7" Margin="6,4" Text="{Binding Settings.DatasetSplit.TestRatio}" />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Margin="0,0,0,10" Header="학습 제외 슬롯">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <WrapPanel Grid.Row="0">
+                            <CheckBox Margin="0,0,16,0" Content="Slot 1 제외" IsChecked="{Binding ExcludeSlot1}" />
+                            <CheckBox Margin="0,0,16,0" Content="Slot 2 제외" IsChecked="{Binding ExcludeSlot2}" />
+                            <CheckBox Margin="0,0,16,0" Content="Slot 3 제외" IsChecked="{Binding ExcludeSlot3}" />
+                            <CheckBox Margin="0,0,16,0" Content="Slot 4 제외" IsChecked="{Binding ExcludeSlot4}" />
+                        </WrapPanel>
+                        <TextBlock
+                            Grid.Row="1"
+                            Margin="0,8,0,0"
+                            Foreground="#FF5A6C80"
+                            Text="통합/슬롯별 모드 모두 이 제외 설정이 동일하게 적용됩니다." />
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Margin="0,0,0,10" Header="증강(Augmentation)">
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="220" />
+                        </Grid.RowDefinitions>
+                        <CheckBox
+                            Grid.Row="0"
+                            Margin="0,0,0,8"
+                            Content="증강 사용"
+                            IsChecked="{Binding Settings.Augmentation.Enabled}" />
+                        <DataGrid
+                            Grid.Row="1"
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            ItemsSource="{Binding Settings.Augmentation.Options}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="*" Binding="{Binding Name}" Header="이름" />
+                                <DataGridCheckBoxColumn Width="80" Binding="{Binding Enabled}" Header="사용" />
+                                <DataGridTextColumn Width="90" Binding="{Binding Probability}" Header="확률" />
+                                <DataGridTextColumn Width="90" Binding="{Binding Strength}" Header="강도" />
+                                <DataGridTextColumn Width="120" Binding="{Binding Category}" Header="카테고리" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="조기 종료/체크포인트">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="180" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <CheckBox
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Margin="0,0,0,6"
+                            Content="Early Stopping 사용"
+                            IsChecked="{Binding Settings.EarlyStopping.Enabled}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Patience" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Margin="6,0,0,0" Text="{Binding Settings.EarlyStopping.Patience}" />
+
+                        <CheckBox
+                            Grid.Row="0"
+                            Grid.Column="3"
+                            Grid.ColumnSpan="2"
+                            Margin="0,0,0,6"
+                            Content="에폭마다 체크포인트 저장"
+                            IsChecked="{Binding Settings.Checkpoints.SaveEveryEpoch}" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" VerticalAlignment="Center" Text="출력 폴더" />
+                        <TextBox Grid.Row="1" Grid.Column="4" Margin="6,0,0,0" Text="{Binding Settings.Checkpoints.OutputDirectory}" />
+                    </Grid>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Width="100" Margin="0,0,8,0" Click="SaveButton_OnClick" Content="저장" />
+            <Button Width="100" Click="CancelButton_OnClick" Content="취소" />
+        </StackPanel>
+    </Grid>
+</Window>

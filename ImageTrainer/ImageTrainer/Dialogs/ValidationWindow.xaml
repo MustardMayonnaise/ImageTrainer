@@ -1,0 +1,290 @@
+<Window
+    x:Class="ImageTrainer.Dialogs.ValidationWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="Validation"
+    Width="1320"
+    Height="860"
+    MinWidth="1160"
+    MinHeight="760"
+    Closing="Window_OnClosing"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+    <Window.Resources>
+        <CollectionViewSource x:Key="BestCasesGroupedView" Source="{Binding BestCases}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="ScopeText" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </Window.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="230" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border
+            Grid.Row="0"
+            Padding="10"
+            Background="#FFF7F9FC"
+            BorderBrush="#FFD9E0EA"
+            BorderThickness="1"
+            CornerRadius="6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="80" />
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="100" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Camera Slot" />
+                <ComboBox
+                    Grid.Column="1"
+                    Height="30"
+                    Margin="8,0,12,0"
+                    ItemsSource="{Binding AvailableSlots}"
+                    SelectedItem="{Binding SelectedSlot}" />
+
+                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" Text="Date" />
+                <TextBox
+                    Grid.Column="3"
+                    Height="30"
+                    Margin="8,0,12,0"
+                    VerticalContentAlignment="Center"
+                    Text="{Binding BestCaseDateFilter, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Button
+                    Grid.Column="4"
+                    Height="30"
+                    Margin="0,0,12,0"
+                    Command="{Binding RefreshBestCasesCommand}"
+                    Content="Load Models" />
+
+                <ComboBox
+                    Grid.Column="5"
+                    Height="30"
+                    Margin="0,0,12,0"
+                    ItemsSource="{Binding Source={StaticResource BestCasesGroupedView}}"
+                    SelectedItem="{Binding SelectedBestCase}">
+                    <ComboBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Margin="4,6,4,2"
+                                        FontWeight="SemiBold"
+                                        Foreground="#FF3F5D78"
+                                        Text="{Binding Name}" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ComboBox.GroupStyle>
+                </ComboBox>
+
+                <TextBlock Grid.Column="6" VerticalAlignment="Center" FontWeight="SemiBold" Text="Top-K" />
+                <TextBox
+                    Grid.Column="7"
+                    Height="30"
+                    Margin="8,0,12,0"
+                    VerticalContentAlignment="Center"
+                    Text="{Binding TopK, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Button
+                    Grid.Column="8"
+                    Height="30"
+                    Command="{Binding TestCommand}"
+                    Content="Test" />
+            </Grid>
+        </Border>
+
+        <Border
+            Grid.Row="1"
+            Margin="0,8,0,8"
+            Padding="10"
+            Background="#FFF7F9FC"
+            BorderBrush="#FFD9E0EA"
+            BorderThickness="1"
+            CornerRadius="6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="260" />
+                </Grid.ColumnDefinitions>
+
+                <Button
+                    Grid.Column="0"
+                    Width="100"
+                    Height="30"
+                    Margin="0,0,8,0"
+                    Command="{Binding ConnectCameraCommand}"
+                    Content="Connect" />
+                <Button
+                    Grid.Column="1"
+                    Width="100"
+                    Height="30"
+                    Margin="0,0,8,0"
+                    Command="{Binding DisconnectCameraCommand}"
+                    Content="Disconnect" />
+                <Button
+                    Grid.Column="2"
+                    Width="100"
+                    Height="30"
+                    Margin="0,0,8,0"
+                    Command="{Binding CaptureImageCommand}"
+                    Content="Capture" />
+                <Button
+                    Grid.Column="3"
+                    Width="130"
+                    Height="30"
+                    Margin="0,0,8,0"
+                    Click="LoadImageButton_OnClick"
+                    Content="Load Image" />
+
+                <StackPanel Grid.Column="5">
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Foreground="#FF435569"
+                        Text="{Binding ConnectionStatus}" />
+                    <TextBlock
+                        Foreground="#FF5E7389"
+                        Text="{Binding StatusMessage}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.5*" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Margin="0,0,8,0" Header="Input Image">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border
+                        Grid.Row="0"
+                        BorderBrush="#FFCFD8E5"
+                        BorderThickness="1"
+                        Background="#FF101317"
+                        CornerRadius="4">
+                        <Image Stretch="Uniform" Source="{Binding PreviewImagePath}" />
+                    </Border>
+                    <TextBlock
+                        Grid.Row="1"
+                        Margin="0,8,0,0"
+                        Foreground="#FF4C627A"
+                        Text="Latest captured/loaded image:"
+                        FontWeight="SemiBold" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Margin="190,8,0,0"
+                        Foreground="#FF4C627A"
+                        Text="{Binding CurrentImagePath}"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Grid.Column="1" Margin="8,0,0,0" Header="Validation Result">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="Selected Model:" />
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding SelectedBestCase.JobId}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="Predicted Label:" />
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding PredictedLabel}" />
+                    </Grid>
+
+                    <Grid Grid.Row="2" Margin="0,8,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="Confidence:" />
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding ConfidenceText}" />
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ValidationScores}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Label}" />
+                                        <ProgressBar
+                                            Grid.Column="1"
+                                            Height="18"
+                                            Margin="8,0"
+                                            Maximum="100"
+                                            Minimum="0"
+                                            Value="{Binding ScorePercent, Mode=OneWay}" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Right"
+                                            Text="{Binding ScoreText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <GroupBox Grid.Row="3" Header="Raw API Response (JSON)">
+            <TextBox
+                Margin="8"
+                FontFamily="Consolas"
+                FontSize="12"
+                IsReadOnly="True"
+                Text="{Binding RawResponseText}"
+                TextWrapping="NoWrap"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Auto" />
+        </GroupBox>
+
+        <StackPanel Grid.Row="4" Margin="0,10,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Width="120" Click="CloseButton_OnClick" Content="Close" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,120 @@
+{
+  "CameraSlots": [
+    {
+      "SlotNumber": 1,
+      "SlotName": "Slot1",
+      "Enabled": true,
+      "Type": "Uvc",
+      "Role": "General",
+      "DisplayName": "Slot1",
+      "TimeoutMs": 5000,
+      "ReconnectPolicy": {
+        "Enabled": true,
+        "MaxRetryCount": 3,
+        "RetryIntervalMs": 1500
+      },
+      "Capture": {
+        "Width": 1920,
+        "Height": 1080,
+        "Fps": 30
+      },
+      "Ui": {
+        "ShowPreview": true,
+        "PlaceholderText": "미리보기 대기 중"
+      },
+      "Connection": {
+        "CameraIndex": 0,
+        "ApiPreference": 700,
+        "PreferredDeviceName": "Logitech BRIO",
+        "PreferredHardwareId": "USB\\VID_046D&PID_085E",
+        "AutoExposure": true,
+        "Exposure": -1,
+        "AutoFocus": true,
+        "Focus": -1,
+        "BufferSize": 3
+      }
+    },
+    {
+      "SlotNumber": 2,
+      "SlotName": "Slot2",
+      "Enabled": true,
+      "Type": "BaslerGigE",
+      "Role": "General",
+      "DisplayName": "Slot2",
+      "TimeoutMs": 5000,
+      "ReconnectPolicy": {
+        "Enabled": true,
+        "MaxRetryCount": 5,
+        "RetryIntervalMs": 1000
+      },
+      "Capture": {
+        "Width": 2448,
+        "Height": 2048,
+        "Fps": 25
+      },
+      "Ui": {
+        "ShowPreview": true,
+        "PlaceholderText": "미리보기 대기 중"
+      },
+      "Connection": {
+        "SerialNumber": "40301234",
+        "DeviceUserId": "SIDE_CAM",
+        "IpAddress": "192.168.0.52",
+        "TriggerMode": "Off",
+        "ExposureTime": 8500,
+        "Gain": 1.2,
+        "PacketSize": 1500,
+        "InterPacketDelay": 1000,
+        "HeartbeatTimeout": 3000
+      }
+    },
+    {
+      "SlotNumber": 3,
+      "SlotName": "Slot3",
+      "Enabled": false,
+      "Type": "None",
+      "Role": "General",
+      "DisplayName": "Slot3",
+      "TimeoutMs": 5000,
+      "ReconnectPolicy": {
+        "Enabled": false,
+        "MaxRetryCount": 0,
+        "RetryIntervalMs": 0
+      },
+      "Capture": {
+        "Width": 1280,
+        "Height": 720,
+        "Fps": 30
+      },
+      "Ui": {
+        "ShowPreview": false,
+        "PlaceholderText": "미리보기 대기 중"
+      },
+      "Connection": null
+    },
+    {
+      "SlotNumber": 4,
+      "SlotName": "Slot4",
+      "Enabled": false,
+      "Type": "None",
+      "Role": "General",
+      "DisplayName": "",
+      "TimeoutMs": 0,
+      "ReconnectPolicy": {
+        "Enabled": false,
+        "MaxRetryCount": 0,
+        "RetryIntervalMs": 0
+      },
+      "Capture": {
+        "Width": 1920,
+        "Height": 1080,
+        "Fps": 30
+      },
+      "Ui": {
+        "ShowPreview": false,
+        "PlaceholderText": "미리보기 대기 중"
+      },
+      "Connection": null
+    }
+  ]
+}

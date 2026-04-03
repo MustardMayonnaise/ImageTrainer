@@ -1,0 +1,237 @@
+<Window
+    x:Class="ImageTrainer.Dialogs.TrainingRunWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Training Progress"
+    Width="1140"
+    Height="790"
+    MinWidth="1040"
+    MinHeight="720"
+    WindowStartupLocation="CenterOwner"
+    Loaded="Window_OnLoaded"
+    UseLayoutRounding="True">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="Training In Progress" />
+                <TextBlock
+                    x:Name="StatusTextBlock"
+                    Margin="0,4,0,0"
+                    Foreground="#FF4F6277"
+                    Text="Preparing..." />
+            </StackPanel>
+            <TextBlock
+                x:Name="JobIdTextBlock"
+                Grid.Column="1"
+                VerticalAlignment="Bottom"
+                Foreground="#FF6A7A8A"
+                Text="Job: -" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ProgressBar
+                x:Name="TrainingProgressBar"
+                Grid.Column="0"
+                Height="18"
+                Minimum="0"
+                Maximum="100"
+                IsIndeterminate="True" />
+            <TextBlock
+                x:Name="EpochTextBlock"
+                Grid.Column="1"
+                Margin="10,0,0,0"
+                VerticalAlignment="Center"
+                Foreground="#FF4F6277"
+                Text="- / -" />
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Margin="0,0,6,0" Header="Loss Chart (Train / Validation)">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border BorderBrush="#FFD5DCE6" BorderThickness="1" Background="#FFF9FBFD">
+                        <Grid x:Name="LossCanvasHost" ClipToBounds="True">
+                            <Canvas
+                                x:Name="LossCanvas"
+                                Width="{Binding ActualWidth, ElementName=LossCanvasHost}"
+                                Height="{Binding ActualHeight, ElementName=LossCanvasHost}"
+                                Background="#FFF9FBFD"
+                                SizeChanged="Canvas_OnSizeChanged">
+                                <Polyline
+                                    x:Name="TrainLossPolyline"
+                                    Stroke="#FF2E86DE"
+                                    StrokeThickness="2" />
+                                <Polyline
+                                    x:Name="ValLossPolyline"
+                                    Stroke="#FFE74C3C"
+                                    StrokeThickness="2" />
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="0,8,0,0" Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="14" Height="2" Margin="0,7,6,0" Background="#FF2E86DE" />
+                            <TextBlock VerticalAlignment="Center" Text="Train Loss" />
+                        </StackPanel>
+                        <StackPanel Margin="14,0,0,0" Orientation="Horizontal">
+                            <Border Width="14" Height="2" Margin="0,7,6,0" Background="#FFE74C3C" />
+                            <TextBlock VerticalAlignment="Center" Text="Val Loss" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="LossAxisInfoTextBlock"
+                            Margin="20,0,0,0"
+                            VerticalAlignment="Center"
+                            Foreground="#FF607080"
+                            Text="Y: Loss, X: Epoch" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Margin="0,6,0,0">
+                        <TextBlock
+                            x:Name="LossSummaryTextBlock"
+                            FontFamily="Consolas"
+                            FontSize="12"
+                            Foreground="#FF2F3B47"
+                            Text="Latest TrainLoss=-  ValLoss=-" />
+                        <TextBlock
+                            x:Name="LossRangeTextBlock"
+                            FontFamily="Consolas"
+                            FontSize="12"
+                            Foreground="#FF607080"
+                            Text="Min/Max Train=-/-  Val=-/-" />
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <GroupBox Grid.Column="1" Margin="6,0,0,0" Header="Score Chart (ACC / Precision / Recall / F1)">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border BorderBrush="#FFD5DCE6" BorderThickness="1" Background="#FFF9FBFD">
+                        <Grid x:Name="AccuracyCanvasHost" ClipToBounds="True">
+                            <Canvas
+                                x:Name="AccuracyCanvas"
+                                Width="{Binding ActualWidth, ElementName=AccuracyCanvasHost}"
+                                Height="{Binding ActualHeight, ElementName=AccuracyCanvasHost}"
+                                Background="#FFF9FBFD"
+                                SizeChanged="Canvas_OnSizeChanged">
+                                <Polyline
+                                    x:Name="AccuracyPolyline"
+                                    Stroke="#FF27AE60"
+                                    StrokeThickness="2.4" />
+                                <Polyline
+                                    x:Name="PrecisionPolyline"
+                                    Stroke="#FF8E44AD"
+                                    StrokeThickness="2" />
+                                <Polyline
+                                    x:Name="RecallPolyline"
+                                    Stroke="#FF2980B9"
+                                    StrokeThickness="2" />
+                                <Polyline
+                                    x:Name="F1Polyline"
+                                    Stroke="#FFF39C12"
+                                    StrokeThickness="2" />
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                    <WrapPanel Grid.Row="1" Margin="0,8,0,0">
+                        <StackPanel Margin="0,0,12,0" Orientation="Horizontal">
+                            <Border Width="14" Height="2.4" Margin="0,7,6,0" Background="#FF27AE60" />
+                            <TextBlock VerticalAlignment="Center" Text="ACC" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,0" Orientation="Horizontal">
+                            <Border Width="14" Height="2" Margin="0,7,6,0" Background="#FF8E44AD" />
+                            <TextBlock VerticalAlignment="Center" Text="Precision" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,0" Orientation="Horizontal">
+                            <Border Width="14" Height="2" Margin="0,7,6,0" Background="#FF2980B9" />
+                            <TextBlock VerticalAlignment="Center" Text="Recall" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,0" Orientation="Horizontal">
+                            <Border Width="14" Height="2" Margin="0,7,6,0" Background="#FFF39C12" />
+                            <TextBlock VerticalAlignment="Center" Text="F1" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="AccuracyAxisInfoTextBlock"
+                            VerticalAlignment="Center"
+                            Foreground="#FF607080"
+                            Text="Y: Score(%) 0~100, X: Epoch" />
+                    </WrapPanel>
+                    <StackPanel Grid.Row="2" Margin="0,6,0,0">
+                        <TextBlock
+                            x:Name="AccuracySummaryTextBlock"
+                            FontFamily="Consolas"
+                            FontSize="12"
+                            Foreground="#FF2F3B47"
+                            Text="ACC=-  PRE=-  REC=-  F1=-" />
+                        <TextBlock
+                            x:Name="ScoreSummaryTextBlock"
+                            FontFamily="Consolas"
+                            FontSize="12"
+                            Foreground="#FF607080"
+                            Text="Best ACC=-  Best PRE=-  Best REC=-  Best F1=-" />
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Margin="0,0,6,0" Header="API Request Payload">
+                <TextBox
+                    x:Name="RequestJsonTextBox"
+                    FontFamily="Consolas"
+                    FontSize="12"
+                    IsReadOnly="True"
+                    TextWrapping="NoWrap"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Auto" />
+            </GroupBox>
+
+            <GroupBox Grid.Column="1" Margin="6,0,0,0" Header="Event Log">
+                <ListBox
+                    x:Name="EventLogListBox"
+                    FontFamily="Consolas"
+                    FontSize="12" />
+            </GroupBox>
+        </Grid>
+
+        <StackPanel Grid.Row="4" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button
+                x:Name="CancelOrCloseButton"
+                Width="120"
+                Click="CancelButton_OnClick"
+                Content="Cancel Training" />
+        </StackPanel>
+    </Grid>
+</Window>

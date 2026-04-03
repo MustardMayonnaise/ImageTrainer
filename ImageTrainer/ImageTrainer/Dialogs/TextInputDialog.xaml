@@ -1,0 +1,46 @@
+<Window
+    x:Class="ImageTrainer.Dialogs.TextInputDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Input"
+    Width="420"
+    Height="180"
+    WindowStartupLocation="CenterOwner"
+    ResizeMode="NoResize"
+    WindowStyle="SingleBorderWindow">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock
+            Grid.Row="0"
+            FontSize="14"
+            FontWeight="SemiBold"
+            Text="{Binding TitleText}" />
+
+        <TextBlock
+            Grid.Row="1"
+            Margin="0,8,0,0"
+            Foreground="#FF5C6D7D"
+            Text="{Binding MessageText}" />
+
+        <TextBox
+            Grid.Row="2"
+            Margin="0,10,0,0"
+            VerticalAlignment="Top"
+            Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <StackPanel
+            Grid.Row="3"
+            Margin="0,12,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <Button Width="84" Margin="0,0,8,0" Click="OkButton_OnClick" Content="확인" />
+            <Button Width="84" Click="CancelButton_OnClick" Content="취소" />
+        </StackPanel>
+    </Grid>
+</Window>
