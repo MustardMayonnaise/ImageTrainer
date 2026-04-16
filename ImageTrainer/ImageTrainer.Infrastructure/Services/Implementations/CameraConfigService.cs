@@ -10,6 +10,13 @@ namespace ImageTrainer.Services.Implementations;
 
 public sealed class CameraConfigService : ICameraConfigService
 {
+    private enum LoadRootStatus
+    {
+        Loaded,
+        MissingFileFallback,
+        LockedFileFallback
+    }
+
     private readonly CameraConfigValidator _validator;
     private readonly JsonSerializerOptions _serializerOptions;
     private readonly string _settingsPath;
@@ -34,7 +41,7 @@ public sealed class CameraConfigService : ICameraConfigService
     {
         try
         {
-            var (root, messages) = await LoadRootAsync(cancellationToken);
+            var (root, messages, _) = await LoadRootAsync(cancellationToken);
             var validation = _validator.ValidateAndNormalize(root);
             return new CameraSettingsLoadResult
             {
@@ -79,7 +86,21 @@ public sealed class CameraConfigService : ICameraConfigService
 
         try
         {
-            var current = await LoadAsync(cancellationToken);
+            var (currentRoot, loadMessages, loadStatus) = await LoadRootAsync(cancellationToken);
+            if (loadStatus == LoadRootStatus.LockedFileFallback)
+            {
+                var fallback = _validator.ValidateAndNormalize(currentRoot);
+                return new CameraSettingsLoadResult
+                {
+                    Slots = fallback.Slots,
+                    Messages = loadMessages.Concat(new[]
+                    {
+                        $"Slot {slotConfig.SlotNumber} save failed: camera settings file is locked."
+                    }).ToList()
+                };
+            }
+
+            var current = _validator.ValidateAndNormalize(currentRoot);
             var normalizedCurrent = _validator.ValidateAndNormalize(new CameraSettingsRoot
             {
                 CameraSlots = current.Slots.ToList()
@@ -111,11 +132,25 @@ public sealed class CameraConfigService : ICameraConfigService
             return new CameraSettingsLoadResult
             {
                 Slots = validation.Slots,
-                Messages = current.Messages
+                Messages = loadMessages
+                    .Concat(current.Messages)
                     .Concat(normalizedIncoming.Messages)
                     .Concat(validation.Messages)
                     .Concat(new[] { $"Slot {slotConfig.SlotNumber} saved." })
                     .ToList()
+            };
+        }
+        catch (JsonException ex)
+        {
+            var fallback = _validator.ValidateAndNormalize(null);
+            return new CameraSettingsLoadResult
+            {
+                Slots = fallback.Slots,
+                Messages = new[]
+                {
+                    $"Slot {slotConfig.SlotNumber} save failed: CameraSettings.json parse failed: {ex.Message}",
+                    "Please fix the camera settings JSON and try again."
+                }
             };
         }
         catch (Exception ex)
@@ -147,7 +182,7 @@ public sealed class CameraConfigService : ICameraConfigService
         return options;
     }
 
-    private async Task<(CameraSettingsRoot? Root, List<string> Messages)> LoadRootAsync(CancellationToken cancellationToken)
+    private async Task<(CameraSettingsRoot? Root, List<string> Messages, LoadRootStatus Status)> LoadRootAsync(CancellationToken cancellationToken)
     {
         TryRecoverTempFile();
 
@@ -156,7 +191,7 @@ public sealed class CameraConfigService : ICameraConfigService
             return (new CameraSettingsRoot { CameraSlots = CreateDefaultSlots() }, new List<string>
             {
                 $"CameraSettings.json not found. Fallback defaults are used. Path: {_settingsPath}"
-            });
+            }, LoadRootStatus.MissingFileFallback);
         }
 
         for (var attempt = 0; attempt <= SaveRetryDelays.Length; attempt++)
@@ -169,7 +204,7 @@ public sealed class CameraConfigService : ICameraConfigService
                     FileAccess.Read,
                     FileShare.ReadWrite | FileShare.Delete);
                 var root = await JsonSerializer.DeserializeAsync<CameraSettingsRoot>(stream, _serializerOptions, cancellationToken);
-                return (root, []);
+                return (root, [], LoadRootStatus.Loaded);
             }
             catch (IOException) when (attempt < SaveRetryDelays.Length)
             {
@@ -184,7 +219,7 @@ public sealed class CameraConfigService : ICameraConfigService
         return (new CameraSettingsRoot { CameraSlots = CreateDefaultSlots() }, new List<string>
         {
             $"CameraSettings.json is temporarily locked. Fallback defaults are used. Path: {_settingsPath}"
-        });
+        }, LoadRootStatus.LockedFileFallback);
     }
 
     private async Task SaveRootAsync(CameraSettingsRoot root, CancellationToken cancellationToken)

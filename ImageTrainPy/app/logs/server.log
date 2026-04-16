@@ -17527,3 +17527,21 @@
 2026-04-16 08:58:50,004 | INFO | api.inference | Predict request received: model=runs\job_20260415_055015_image_trainer_slot2_20260415_145013_c61bd1\best_model.pth image=D:\1.Project\CUPZIP\Sources\기타\ImageTrainer\ImageTrainer\ImageTrainer\bin\x64\Release\net10.0-windows\Data\Images\Slot2\slot2_20260415_034257_160.png top_k=5
 2026-04-16 08:58:50,055 | INFO | api.inference | Predict request completed: image=D:\1.Project\CUPZIP\Sources\기타\ImageTrainer\ImageTrainer\ImageTrainer\bin\x64\Release\net10.0-windows\Data\Images\Slot2\slot2_20260415_034257_160.png predicted_label=OK,PET confidence=0.9999
 2026-04-16 08:58:50,056 | INFO | main | HTTP request finished: POST /inference/predict status=200 elapsed_ms=53.57
+2026-04-16 09:28:46,213 | INFO | main | HTTP request started: GET /health
+2026-04-16 09:28:46,216 | INFO | main | Health check requested
+2026-04-16 09:28:46,217 | INFO | main | HTTP request finished: GET /health status=200 elapsed_ms=3.67
+2026-04-16 09:44:43,203 | INFO | main | HTTP request started: GET /health
+2026-04-16 09:44:43,204 | INFO | main | Health check requested
+2026-04-16 09:44:43,205 | INFO | main | HTTP request finished: GET /health status=200 elapsed_ms=1.94
+2026-04-16 09:47:40,477 | INFO | main | HTTP request started: GET /health
+2026-04-16 09:47:40,478 | INFO | main | Health check requested
+2026-04-16 09:47:40,479 | INFO | main | HTTP request finished: GET /health status=200 elapsed_ms=2.00
+2026-04-16 09:47:51,912 | INFO | main | HTTP request started: GET /inference/best-cases
+2026-04-16 09:47:51,932 | INFO | api.inference | Best cases listed: date=None count=2
+2026-04-16 09:47:51,934 | INFO | main | HTTP request finished: GET /inference/best-cases status=200 elapsed_ms=22.60
+2026-04-16 09:51:53,304 | INFO | main | HTTP request started: GET /health
+2026-04-16 09:51:53,305 | INFO | main | Health check requested
+2026-04-16 09:51:53,306 | INFO | main | HTTP request finished: GET /health status=200 elapsed_ms=1.60
+2026-04-16 09:52:10,831 | INFO | main | HTTP request started: GET /inference/best-cases
+2026-04-16 09:52:10,835 | INFO | api.inference | Best cases listed: date=None count=2
+2026-04-16 09:52:10,836 | INFO | main | HTTP request finished: GET /inference/best-cases status=200 elapsed_ms=4.59

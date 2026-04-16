@@ -20,7 +20,7 @@
       },
       "Ui": {
         "ShowPreview": true,
-        "PlaceholderText": "미리보기 대기 중"
+        "PlaceholderText": "Preview standby"
       },
       "Connection": {
         "CameraIndex": 0,
@@ -54,7 +54,7 @@
       },
       "Ui": {
         "ShowPreview": true,
-        "PlaceholderText": "미리보기 대기 중"
+        "PlaceholderText": "Preview standby"
       },
       "Connection": {
         "SerialNumber": "40301234",
@@ -88,7 +88,7 @@
       },
       "Ui": {
         "ShowPreview": false,
-        "PlaceholderText": "미리보기 대기 중"
+        "PlaceholderText": "Preview standby"
       },
       "Connection": null
     },
@@ -98,8 +98,8 @@
       "Enabled": false,
       "Type": "None",
       "Role": "General",
-      "DisplayName": "",
-      "TimeoutMs": 0,
+      "DisplayName": "Slot4",
+      "TimeoutMs": 5000,
       "ReconnectPolicy": {
         "Enabled": false,
         "MaxRetryCount": 0,
@@ -112,7 +112,7 @@
       },
       "Ui": {
         "ShowPreview": false,
-        "PlaceholderText": "미리보기 대기 중"
+        "PlaceholderText": "Preview standby"
       },
       "Connection": null
     }

@@ -23,6 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly object _saveDebounceLock = new();
 
     private bool _isLoading;
+    private bool _pendingCameraSettingsReload;
     private CancellationTokenSource? _projectSaveDebounceCts;
     private ProjectDataRoot? _currentProjectData;
 
@@ -93,6 +94,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsBusyChanged(bool value)
     {
+        foreach (var slot in CameraSlots)
+        {
+            slot.IsInteractionLocked = value || IsTrainingRunning || IsValidationDialogOpen;
+        }
+
         ReloadSettingsCommand.NotifyCanExecuteChanged();
         OpenTrainingSettingsCommand.NotifyCanExecuteChanged();
         StartTrainingCommand.NotifyCanExecuteChanged();
@@ -926,17 +932,27 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnCameraSettingsChanged(object? sender, EventArgs e)
     {
+        _pendingCameraSettingsReload = true;
         _ = ReloadFromSettingsChangeAsync();
     }
 
     private async Task ReloadFromSettingsChangeAsync()
     {
-        if (IsTrainingRunning || IsBusy)
+        if (IsTrainingRunning)
         {
             return;
         }
 
-        await LoadSettingsAsync();
+        if (IsBusy)
+        {
+            return;
+        }
+
+        while (_pendingCameraSettingsReload && !IsTrainingRunning && !IsBusy)
+        {
+            _pendingCameraSettingsReload = false;
+            await LoadSettingsAsync();
+        }
     }
 
     private void OnSlotDataChanged(object? sender, EventArgs e)

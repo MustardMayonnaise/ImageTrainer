@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,7 +12,8 @@ namespace ImageTrainer.ViewModels;
 
 public sealed partial class ValidationViewModel : ObservableObject, IAsyncDisposable
 {
-    private const int PreviewIntervalMs = 120;
+    private const int PreviewTargetFps = 30;
+    private static readonly TimeSpan PreviewFrameInterval = TimeSpan.FromMilliseconds(1000.0 / PreviewTargetFps);
     private readonly ICameraConfigService _cameraConfigService;
     private readonly ICameraServiceFactory _cameraServiceFactory;
     private readonly IValidationApiClient _validationApiClient;
@@ -22,6 +24,9 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
     private ICameraService? _cameraService;
     private int _cameraServiceSlotNumber;
     private CancellationTokenSource? _previewLoopCts;
+    private readonly object _previewFrameSync = new();
+    private byte[]? _pendingPreviewFrameBytes;
+    private int _previewUiUpdateScheduled;
 
     public ValidationViewModel(
         ICameraConfigService cameraConfigService,
@@ -87,6 +92,9 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
     private string? previewImagePath;
 
     [ObservableProperty]
+    private byte[]? previewImageBytes;
+
+    [ObservableProperty]
     private string predictedLabel = "-";
 
     [ObservableProperty]
@@ -104,6 +112,8 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
     [ObservableProperty]
     private bool isCameraRunning;
 
+    public bool HasPreviewImage => PreviewImageBytes is { Length: > 0 };
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await LoadSlotsAsync(cancellationToken);
@@ -119,8 +129,16 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
 
         CurrentImagePath = Path.GetFullPath(imagePath);
         PreviewImagePath = CurrentImagePath;
+        try
+        {
+            PreviewImageBytes = await File.ReadAllBytesAsync(CurrentImagePath);
+        }
+        catch
+        {
+            PreviewImageBytes = null;
+        }
+
         StatusMessage = $"Image loaded: {Path.GetFileName(CurrentImagePath)}";
-        await Task.CompletedTask;
     }
 
     public async ValueTask DisposeAsync()
@@ -168,6 +186,11 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
     partial void OnCurrentImagePathChanged(string? value)
     {
         TestCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnPreviewImageBytesChanged(byte[]? value)
+    {
+        OnPropertyChanged(nameof(HasPreviewImage));
     }
 
     private bool CanRefreshBestCases()
@@ -361,6 +384,7 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
 
             CurrentImagePath = path;
             PreviewImagePath = path;
+            QueuePreviewFrameForUi(bytes);
             StatusMessage = $"Captured image: {fileName}";
             Log.Information("Validation image captured. Path={Path}", path);
         }
@@ -639,7 +663,7 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
         await _frameCaptureLock.WaitAsync(cancellationToken);
         try
         {
-            return await _cameraService.CaptureFrameAsync(cancellationToken);
+            return await Task.Run(() => _cameraService.CaptureFrameAsync(cancellationToken), cancellationToken);
         }
         finally
         {
@@ -654,15 +678,14 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
             return;
         }
 
-        var slotNumber = _cameraServiceSlotNumber;
-        var previewDirectory = Path.Combine(AppContext.BaseDirectory, "Data", "Validation", "Preview");
-        Directory.CreateDirectory(previewDirectory);
-
         _previewLoopCts = new CancellationTokenSource();
         var token = _previewLoopCts.Token;
 
         _ = Task.Run(async () =>
         {
+            var stopwatch = Stopwatch.StartNew();
+            var nextTick = stopwatch.Elapsed;
+
             while (!token.IsCancellationRequested && _cameraService?.IsRunning == true)
             {
                 try
@@ -670,27 +693,7 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
                     var bytes = await CaptureFrameSafeAsync(token);
                     if (bytes is { Length: > 0 })
                     {
-                        var previewPath = Path.Combine(
-                            previewDirectory,
-                            $"preview_slot{slotNumber}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png");
-                        await File.WriteAllBytesAsync(previewPath, bytes, token);
-                        UpdatePreviewPathOnUi(previewPath);
-
-                        var oldFiles = Directory.EnumerateFiles(previewDirectory, $"preview_slot{slotNumber}_*.png")
-                            .OrderByDescending(File.GetLastWriteTimeUtc)
-                            .Skip(10)
-                            .ToList();
-                        foreach (var file in oldFiles)
-                        {
-                            try
-                            {
-                                File.Delete(file);
-                            }
-                            catch
-                            {
-                                // Ignore cleanup errors.
-                            }
-                        }
+                        QueuePreviewFrameForUi(bytes);
                     }
                 }
                 catch (OperationCanceledException)
@@ -704,7 +707,16 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
 
                 try
                 {
-                    await Task.Delay(PreviewIntervalMs, token);
+                    nextTick += PreviewFrameInterval;
+                    var remaining = nextTick - stopwatch.Elapsed;
+                    if (remaining > TimeSpan.Zero)
+                    {
+                        await Task.Delay(remaining, token);
+                    }
+                    else
+                    {
+                        nextTick = stopwatch.Elapsed;
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -724,23 +736,70 @@ public sealed partial class ValidationViewModel : ObservableObject, IAsyncDispos
         _previewLoopCts.Cancel();
         _previewLoopCts.Dispose();
         _previewLoopCts = null;
-    }
 
-    private void UpdatePreviewPathOnUi(string path)
-    {
-        void ApplyPath()
+        lock (_previewFrameSync)
         {
-            PreviewImagePath = null;
-            PreviewImagePath = path;
+            _pendingPreviewFrameBytes = null;
         }
 
-        if (_uiContext is null)
+        Interlocked.Exchange(ref _previewUiUpdateScheduled, 0);
+    }
+
+    private void QueuePreviewFrameForUi(byte[] imageBytes)
+    {
+        lock (_previewFrameSync)
         {
-            ApplyPath();
+            _pendingPreviewFrameBytes = imageBytes;
+        }
+
+        if (Interlocked.Exchange(ref _previewUiUpdateScheduled, 1) == 1)
+        {
             return;
         }
 
-        _uiContext.Post(_ => ApplyPath(), null);
+        PostPreviewUpdateToUi();
+    }
+
+    private void PostPreviewUpdateToUi()
+    {
+        if (_uiContext is null)
+        {
+            FlushPendingPreviewFrame();
+            return;
+        }
+
+        _uiContext.Post(_ => FlushPendingPreviewFrame(), null);
+    }
+
+    private void FlushPendingPreviewFrame()
+    {
+        byte[]? latestBytes;
+        lock (_previewFrameSync)
+        {
+            latestBytes = _pendingPreviewFrameBytes;
+            _pendingPreviewFrameBytes = null;
+        }
+
+        if (latestBytes is { Length: > 0 })
+        {
+            PreviewImageBytes = latestBytes;
+        }
+
+        Interlocked.Exchange(ref _previewUiUpdateScheduled, 0);
+
+        var hasPendingFrame = false;
+        lock (_previewFrameSync)
+        {
+            if (_pendingPreviewFrameBytes is { Length: > 0 })
+            {
+                hasPendingFrame = Interlocked.Exchange(ref _previewUiUpdateScheduled, 1) == 0;
+            }
+        }
+
+        if (hasPendingFrame)
+        {
+            PostPreviewUpdateToUi();
+        }
     }
 }
 

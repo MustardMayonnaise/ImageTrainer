@@ -9,11 +9,38 @@ public sealed class FilePathToImageSourceConverter : IValueConverter
 {
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is not string filePath || string.IsNullOrWhiteSpace(filePath))
+        var decodeWidth = TryGetDecodeWidth(parameter);
+
+        if (value is byte[] bytes)
         {
-            return null;
+            return TryCreateBitmap(bytes, decodeWidth);
         }
 
+        if (value is string filePath && !string.IsNullOrWhiteSpace(filePath))
+        {
+            return TryCreateBitmapFromPath(filePath, decodeWidth);
+        }
+
+        return null;
+    }
+
+    public object? ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        return Binding.DoNothing;
+    }
+
+    private static int TryGetDecodeWidth(object parameter)
+    {
+        if (parameter is string raw && int.TryParse(raw, out var parsed) && parsed > 0)
+        {
+            return parsed;
+        }
+
+        return 0;
+    }
+
+    private static BitmapImage? TryCreateBitmapFromPath(string filePath, int decodeWidth)
+    {
         string fullPath;
         try
         {
@@ -31,12 +58,6 @@ public sealed class FilePathToImageSourceConverter : IValueConverter
 
         try
         {
-            var decodeWidth = 0;
-            if (parameter is string raw && int.TryParse(raw, out var parsed) && parsed > 0)
-            {
-                decodeWidth = parsed;
-            }
-
             using var stream = new FileStream(
                 fullPath,
                 FileMode.Open,
@@ -45,8 +66,24 @@ public sealed class FilePathToImageSourceConverter : IValueConverter
 
             using var memory = new MemoryStream();
             stream.CopyTo(memory);
-            memory.Position = 0;
+            return TryCreateBitmap(memory.ToArray(), decodeWidth);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
+    private static BitmapImage? TryCreateBitmap(byte[] source, int decodeWidth)
+    {
+        if (source.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var memory = new MemoryStream(source, writable: false);
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
@@ -55,6 +92,7 @@ public sealed class FilePathToImageSourceConverter : IValueConverter
             {
                 bitmap.DecodePixelWidth = decodeWidth;
             }
+
             bitmap.StreamSource = memory;
             bitmap.EndInit();
             bitmap.Freeze();
@@ -64,10 +102,5 @@ public sealed class FilePathToImageSourceConverter : IValueConverter
         {
             return null;
         }
-    }
-
-    public object? ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-    {
-        return Binding.DoNothing;
     }
 }

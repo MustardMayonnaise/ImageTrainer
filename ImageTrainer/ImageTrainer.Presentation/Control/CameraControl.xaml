@@ -10,7 +10,6 @@
     mc:Ignorable="d">
     <UserControl.Resources>
         <conv:FilePathToImageSourceConverter x:Key="FilePathToImageSourceConverter" />
-        <conv:StringNullOrWhiteSpaceToVisibilityConverter x:Key="StringNullOrWhiteSpaceToVisibilityConverter" />
     </UserControl.Resources>
     <UserControl.Style>
         <Style TargetType="UserControl">
@@ -93,13 +92,23 @@
                     BorderThickness="1"
                     CornerRadius="6">
                     <Grid>
-                        <Image Source="{Binding PreviewImagePath, Mode=OneWay, Converter={StaticResource FilePathToImageSourceConverter}}" Stretch="Uniform" />
+                        <Image Source="{Binding PreviewImageBytes, Mode=OneWay, Converter={StaticResource FilePathToImageSourceConverter}}" Stretch="Uniform" />
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Foreground="#FFCFD6DE"
-                            Text="{Binding PreviewPlaceholderText, Mode=OneWay}"
-                            Visibility="{Binding PreviewImagePath, Mode=OneWay, Converter={StaticResource StringNullOrWhiteSpaceToVisibilityConverter}}" />
+                            Text="{Binding PreviewPlaceholderText, Mode=OneWay}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasPreviewImage, Mode=OneWay}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Grid>
                 </Border>
 

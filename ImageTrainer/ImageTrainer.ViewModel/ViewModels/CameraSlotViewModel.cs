@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ImageTrainer.Models;
@@ -10,6 +11,8 @@ namespace ImageTrainer.ViewModels;
 public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
 {
     private const int PageSize = 50;
+    private const int PreviewTargetFps = 30;
+    private static readonly TimeSpan PreviewFrameInterval = TimeSpan.FromMilliseconds(1000.0 / PreviewTargetFps);
     private static readonly byte[] PlaceholderPngBytes = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAwMBAbv2FJ0AAAAASUVORK5CYII=");
     private static readonly HashSet<string> SupportedImportExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -33,6 +36,9 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
     private readonly List<ThumbnailItemViewModel> _allThumbnails = [];
     private CancellationTokenSource? _intervalCaptureCts;
     private CancellationTokenSource? _previewLoopCts;
+    private readonly object _previewFrameSync = new();
+    private byte[]? _pendingPreviewFrameBytes;
+    private int _previewUiUpdateScheduled;
     private int _lastSelectedIndex = -1;
     private int _sequenceCounter;
     private bool _disposed;
@@ -147,6 +153,9 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
     private string? previewImagePath;
 
     [ObservableProperty]
+    private byte[]? previewImageBytes;
+
+    [ObservableProperty]
     private string slotStatusMessage = string.Empty;
 
     [ObservableProperty]
@@ -175,6 +184,8 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string errorMessage = string.Empty;
+
+    public bool HasPreviewImage => PreviewImageBytes is { Length: > 0 };
 
     public string PageText => $"{CurrentPage} / {TotalPages}";
 
@@ -258,6 +269,11 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
     {
         UpdatePagedThumbnails();
         OnPropertyChanged(nameof(PageText));
+    }
+
+    partial void OnPreviewImageBytesChanged(byte[]? value)
+    {
+        OnPropertyChanged(nameof(HasPreviewImage));
     }
 
     partial void OnIsInteractionLockedChanged(bool value)
@@ -836,7 +852,7 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
         var label = string.IsNullOrWhiteSpace(SelectedLabel) ? "Unlabeled" : SelectedLabel;
         _sequenceCounter++;
 
-        var imageBytes = await _cameraService.CaptureFrameAsync();
+        var imageBytes = await CaptureFrameOffUiAsync();
         if (imageBytes is null || imageBytes.Length == 0)
         {
             imageBytes = PlaceholderPngBytes;
@@ -855,6 +871,7 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
             _sequenceCounter);
         _allThumbnails.Insert(0, item);
         PreviewImagePath = filePath;
+        QueuePreviewFrameForUi(imageBytes);
 
         CurrentPage = 1;
         RecalculatePaging();
@@ -1161,28 +1178,13 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
 
     private async Task UpdatePreviewSnapshotAsync()
     {
-        var imageBytes = await _cameraService.CaptureFrameAsync();
+        var imageBytes = await CaptureFrameOffUiAsync();
         if (imageBytes is null || imageBytes.Length == 0)
         {
             return;
         }
 
-        var previewFilePath = Path.Combine(
-            _slotStorageDirectory,
-            $"_preview_{SlotNumber}_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.png");
-
-        await File.WriteAllBytesAsync(previewFilePath, imageBytes);
-        PreviewImagePath = previewFilePath;
-
-        var oldPreviewFiles = Directory.EnumerateFiles(_slotStorageDirectory, "_preview_*.png")
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .Skip(4)
-            .ToList();
-
-        foreach (var oldPreviewFile in oldPreviewFiles)
-        {
-            TryDeleteCapturedFile(oldPreviewFile);
-        }
+        QueuePreviewFrameForUi(imageBytes);
     }
 
     public void Dispose()
@@ -1278,19 +1280,19 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
 
         _previewLoopCts = new CancellationTokenSource();
         var token = _previewLoopCts.Token;
-        var previewPath = Path.Combine(_slotStorageDirectory, $"_preview_live_{SlotNumber}.png");
-
         _ = Task.Run(async () =>
         {
+            var stopwatch = Stopwatch.StartNew();
+            var nextTick = stopwatch.Elapsed;
+
             while (!token.IsCancellationRequested && _cameraService.IsRunning)
             {
                 try
                 {
-                    var bytes = await _cameraService.CaptureFrameAsync(token);
+                    var bytes = await CaptureFrameOffUiAsync(token);
                     if (bytes is { Length: > 0 })
                     {
-                        await File.WriteAllBytesAsync(previewPath, bytes, token);
-                        UpdatePreviewPathOnUi(previewPath);
+                        QueuePreviewFrameForUi(bytes);
                     }
                 }
                 catch (OperationCanceledException)
@@ -1304,7 +1306,16 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
 
                 try
                 {
-                    await Task.Delay(120, token);
+                    nextTick += PreviewFrameInterval;
+                    var remaining = nextTick - stopwatch.Elapsed;
+                    if (remaining > TimeSpan.Zero)
+                    {
+                        await Task.Delay(remaining, token);
+                    }
+                    else
+                    {
+                        nextTick = stopwatch.Elapsed;
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -1324,23 +1335,86 @@ public sealed partial class CameraSlotViewModel : ObservableObject, IDisposable
         _previewLoopCts.Cancel();
         _previewLoopCts.Dispose();
         _previewLoopCts = null;
-    }
 
-    private void UpdatePreviewPathOnUi(string previewPath)
-    {
-        void SetPath()
+        lock (_previewFrameSync)
         {
-            PreviewImagePath = null;
-            PreviewImagePath = previewPath;
+            _pendingPreviewFrameBytes = null;
         }
 
-        if (_uiContext is null)
+        Interlocked.Exchange(ref _previewUiUpdateScheduled, 0);
+    }
+
+    private async Task<byte[]?> CaptureFrameOffUiAsync(CancellationToken cancellationToken = default)
+    {
+        try
         {
-            SetPath();
+            return await Task.Run(() => _cameraService.CaptureFrameAsync(cancellationToken), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void QueuePreviewFrameForUi(byte[] imageBytes)
+    {
+        lock (_previewFrameSync)
+        {
+            _pendingPreviewFrameBytes = imageBytes;
+        }
+
+        if (Interlocked.Exchange(ref _previewUiUpdateScheduled, 1) == 1)
+        {
             return;
         }
 
-        _uiContext.Post(_ => SetPath(), null);
+        PostPreviewUpdateToUi();
+    }
+
+    private void PostPreviewUpdateToUi()
+    {
+        if (_uiContext is null)
+        {
+            FlushPendingPreviewFrame();
+            return;
+        }
+
+        _uiContext.Post(_ => FlushPendingPreviewFrame(), null);
+    }
+
+    private void FlushPendingPreviewFrame()
+    {
+        byte[]? latestBytes;
+        lock (_previewFrameSync)
+        {
+            latestBytes = _pendingPreviewFrameBytes;
+            _pendingPreviewFrameBytes = null;
+        }
+
+        if (latestBytes is { Length: > 0 })
+        {
+            PreviewImageBytes = latestBytes;
+        }
+
+        Interlocked.Exchange(ref _previewUiUpdateScheduled, 0);
+
+        var hasPendingFrame = false;
+        lock (_previewFrameSync)
+        {
+            if (_pendingPreviewFrameBytes is { Length: > 0 })
+            {
+                hasPendingFrame = Interlocked.Exchange(ref _previewUiUpdateScheduled, 1) == 0;
+            }
+        }
+
+        if (hasPendingFrame)
+        {
+            PostPreviewUpdateToUi();
+        }
     }
 }
 
