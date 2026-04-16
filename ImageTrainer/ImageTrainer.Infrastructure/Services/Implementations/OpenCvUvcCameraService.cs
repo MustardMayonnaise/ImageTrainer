@@ -39,13 +39,20 @@ public sealed class OpenCvUvcCameraService : CameraServiceBase
         }
 
         List<CameraDeviceInfo> discoveredDevices;
-        try
-        {
-            discoveredDevices = (await _cameraDeviceDiscoveryService.DiscoverAsync(cancellationToken)).ToList();
-        }
-        catch
+        if (_connection.CameraIndex.HasValue && _connection.CameraIndex.Value >= 0)
         {
             discoveredDevices = [];
+        }
+        else
+        {
+            try
+            {
+                discoveredDevices = (await _cameraDeviceDiscoveryService.DiscoverAsync(cancellationToken)).ToList();
+            }
+            catch
+            {
+                discoveredDevices = [];
+            }
         }
 
         var candidateIndices = BuildCandidateIndices(discoveredDevices);
@@ -183,6 +190,7 @@ public sealed class OpenCvUvcCameraService : CameraServiceBase
         if (_connection.CameraIndex.HasValue && _connection.CameraIndex.Value >= 0)
         {
             result.Add(_connection.CameraIndex.Value);
+            return result;
         }
 
         if (discoveredDevices.Count > 0)

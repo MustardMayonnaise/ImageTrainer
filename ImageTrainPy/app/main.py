@@ -1,20 +1,21 @@
 from __future__ import annotations
 
 import time
+import uvicorn
 
 from fastapi import FastAPI
 from fastapi import Request
 
-from app.api.inference import router as inference_router
-from app.api.train import router as train_router
-from app.core.job_state_manager import JobStateManager
-from app.core.logging_config import LogConfig, get_logger
-from app.services.checkpoint_service import CheckpointService
-from app.services.dataset_service import DatasetService
-from app.services.inference_service import InferenceService
-from app.services.metric_logger import MetricLogger
-from app.services.model_factory import ModelFactory
-from app.services.training_service import TrainingService
+from api.inference import router as inference_router
+from api.train import router as train_router
+from core.job_state_manager import JobStateManager
+from core.logging_config import LogConfig, get_logger
+from services.checkpoint_service import CheckpointService
+from services.dataset_service import DatasetService
+from services.inference_service import InferenceService
+from services.metric_logger import MetricLogger
+from services.model_factory import ModelFactory
+from services.training_service import TrainingService
 
 
 logger = get_logger(__name__)
@@ -72,5 +73,8 @@ def create_app() -> FastAPI:
     logger.info("Application initialization completed")
     return app
 
-
 app = create_app()
+
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)

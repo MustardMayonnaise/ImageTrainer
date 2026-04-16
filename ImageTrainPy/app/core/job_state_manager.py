@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from threading import Event, RLock
 
-from app.models.schemas import JobRuntimeState, JobStatus, TrainJobRequest
+from models.schemas import JobRuntimeState, JobStatus, TrainJobRequest
 
 
 @dataclass

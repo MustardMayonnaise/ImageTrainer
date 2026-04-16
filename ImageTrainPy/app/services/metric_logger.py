@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from threading import RLock
 
-from app.models.schemas import EpochMetric
+from models.schemas import EpochMetric
 
 
 class MetricLogger:

@@ -29,6 +29,21 @@ public partial class App : Application
             ConfigureServices(services);
             _serviceProvider = services.BuildServiceProvider();
 
+            var backendProcessService = _serviceProvider.GetRequiredService<TrainingBackendProcessService>();
+            try
+            {
+                await backendProcessService.EnsureRunningAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Training backend startup skipped.");
+                MessageBox.Show(
+                    "Python 학습 백엔드를 시작하지 못했습니다.\n학습 API 기능은 사용할 수 없습니다.\n\n(예: uvicorn 미설치)",
+                    "학습 백엔드 시작 실패",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+
             var mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
             await mainViewModel.InitializeAsync();
 
@@ -73,6 +88,7 @@ public partial class App : Application
         services.AddSingleton<IUserInteractionService, UserInteractionService>();
         services.AddSingleton<ITrainingDialogService, TrainingDialogService>();
         services.AddSingleton<IValidationDialogService, ValidationDialogService>();
+        services.AddSingleton<TrainingBackendProcessService>();
 
         services.AddSingleton<MainViewModel>();
         services.AddTransient<ValidationViewModel>();

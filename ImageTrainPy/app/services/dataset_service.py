@@ -9,8 +9,8 @@ from torchvision import transforms
 from torchvision.datasets import ImageFolder
 from torchvision.datasets.folder import default_loader
 
-from app.core.logging_config import get_logger
-from app.models.schemas import AugmentationConfig, DatasetConfig
+from core.logging_config import get_logger
+from models.schemas import AugmentationConfig, DatasetConfig
 
 
 logger = get_logger(__name__)

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from app.core.logging_config import get_logger
-from app.models.schemas import (
+from core.logging_config import get_logger
+from models.schemas import (
     BestCaseItem,
     BestCaseListResponse,
     PredictRequest,

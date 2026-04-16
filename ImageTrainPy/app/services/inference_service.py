@@ -7,9 +7,9 @@ import torch.nn.functional as F
 from PIL import Image
 from torchvision import transforms
 
-from app.core.logging_config import get_logger
-from app.models.schemas import ModelConfig
-from app.services.model_factory import ModelFactory
+from core.logging_config import get_logger
+from models.schemas import ModelConfig
+from services.model_factory import ModelFactory
 
 
 logger = get_logger(__name__)

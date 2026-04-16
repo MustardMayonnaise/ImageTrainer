@@ -5,9 +5,9 @@ import json
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from app.core.logging_config import get_logger
+from core.logging_config import get_logger
 
-from app.models.schemas import (
+from models.schemas import (
     CancelResponse,
     CheckpointListResponse,
     FileMetricEpochResponse,

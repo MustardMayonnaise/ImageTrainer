@@ -3,7 +3,7 @@ from __future__ import annotations
 import torch.nn as nn
 from torchvision import models
 
-from app.models.schemas import ModelConfig
+from models.schemas import ModelConfig
 
 
 class ModelFactory:

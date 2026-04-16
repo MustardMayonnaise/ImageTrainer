@@ -11,13 +11,13 @@ from sklearn.metrics import precision_recall_fscore_support
 from torch.optim import SGD, Adam, AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR, StepLR
 
-from app.core.job_state_manager import JobStateManager
-from app.core.logging_config import get_logger
-from app.models.schemas import EpochMetric, JobStatus, TrainJobRequest
-from app.services.checkpoint_service import CheckpointService
-from app.services.dataset_service import DatasetService
-from app.services.metric_logger import MetricLogger
-from app.services.model_factory import ModelFactory
+from core.job_state_manager import JobStateManager
+from core.logging_config import get_logger
+from models.schemas import EpochMetric, JobStatus, TrainJobRequest
+from services.checkpoint_service import CheckpointService
+from services.dataset_service import DatasetService
+from services.metric_logger import MetricLogger
+from services.model_factory import ModelFactory
 
 
 logger = get_logger(__name__)
